@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan — Smart Local Vault (AI on-device)</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --paper:#ffffff; --ink:#17181a; --ink2:#55585e; --ink3:#8a8d93;
+    --line:#e4e2dc; --accent:#2f5bea; --accent-soft:#e8eeff; --ok:#1f8a5b; --warn:#b26a00;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --sans: Inter, "SF Pro Text", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+  header.top{border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:5}
+  header.top .wrap{display:flex;align-items:center;gap:24px;height:56px}
+  header.top b{font-weight:650;letter-spacing:-.01em}
+  header.top nav{display:flex;gap:18px;font-size:13px;overflow-x:auto}
+  header.top nav a{color:var(--ink2);white-space:nowrap}
+  header.top nav a:hover{color:var(--ink)}
+
+  .hero{padding:64px 0 40px}
+  .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+  h1{font-size:44px;line-height:1.1;letter-spacing:-.025em;margin:14px 0 16px;max-width:820px;font-weight:680}
+  .lede{font-size:18px;color:var(--ink2);max-width:720px;margin:0}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:36px}
+  .facts div{background:var(--paper);padding:18px 20px}
+  .facts small{display:block;color:var(--ink3);font-size:12px;margin-bottom:4px}
+  .facts strong{font-size:16px;font-weight:600}
+
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  h2{font-size:28px;letter-spacing:-.02em;margin:8px 0 10px;font-weight:650}
+  h3{font-size:17px;margin:28px 0 8px;font-weight:620}
+  .sub{color:var(--ink2);max-width:760px;margin:0 0 28px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  ul.clean{margin:0;padding-left:18px} ul.clean li{margin:4px 0}
+  code,.mono{font-family:var(--mono);font-size:12.5px}
+  code{background:#f0efeb;padding:1px 6px;border-radius:5px}
+
+  table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;background:#fbfaf8}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:600}
+  .tag{display:inline-block;font:500 11.5px/1 var(--mono);padding:4px 7px;border-radius:5px;border:1px solid var(--line);margin:2px 3px 2px 0;background:#fbfaf8;color:var(--ink2)}
+  .tag.core{border-color:#c9d6ff;background:var(--accent-soft);color:#1f3fae}
+  .tag.opt{border-style:dashed}
+  .note{border-left:3px solid var(--warn);background:#fff8ec;padding:12px 16px;border-radius:0 8px 8px 0;color:#5a3d00;font-size:14px;margin-top:16px}
+  .note.blue{border-color:var(--accent);background:var(--accent-soft);color:#1f2f6b}
+
+  /* flow */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0}
+  .step{flex:1 1 0;min-width:150px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 14px 16px;position:relative}
+  .step .n{font:600 11px/1 var(--mono);color:var(--accent)}
+  .step b{display:block;margin:6px 0 4px;font-size:14.5px}
+  .step p{margin:0;color:var(--ink2);font-size:13px;line-height:1.5}
+  .arrow{display:flex;align-items:center;padding:0 6px;color:var(--ink3);font-size:18px}
+
+  /* pipeline diagram */
+  .pipe{display:grid;grid-template-columns:150px 1fr;gap:10px 18px;align-items:center}
+  .pipe .src{font-weight:600;font-size:14px}
+  .pipe .lane{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+  .box.m{border-color:#c9d6ff;background:var(--accent-soft)}
+  .box.out{background:#ecf7f1;border-color:#bfe3d0}
+  .lane .to{color:var(--ink3)}
+
+  /* arch */
+  .arch{display:grid;gap:10px}
+  .layer{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+  .layer h4{margin:0;font-size:14px}
+  .layer small{color:var(--ink3);display:block;font-size:12px}
+  .layer .items{display:flex;flex-wrap:wrap;gap:6px}
+
+  /* phones */
+  .phones{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .phone-wrap figcaption{margin-top:12px;font-size:13.5px;color:var(--ink2)}
+  .phone-wrap figcaption b{color:var(--ink);display:block;font-size:14.5px}
+  figure{margin:0}
+  .phone{width:100%;max-width:300px;aspect-ratio:9/19;background:#0e0f11;border-radius:38px;padding:10px;margin:0 auto;box-shadow:0 1px 0 #fff inset,0 20px 40px -24px rgba(0,0,0,.35)}
+  .screen{width:100%;height:100%;background:#fff;border-radius:29px;overflow:hidden;display:flex;flex-direction:column;position:relative;font-size:11px}
+  .sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font:600 10.5px/1 var(--sans)}
+  .sb i{width:70px;height:18px;background:#0e0f11;border-radius:10px;display:block}
+  .ah{padding:6px 14px 8px}
+  .ah .t{font-size:20px;font-weight:700;letter-spacing:-.02em}
+  .ah .s{color:#888;font-size:10.5px}
+  .search{margin:0 14px 10px;background:#f2f2f4;border-radius:10px;padding:8px 10px;color:#777;font-size:11px;display:flex;gap:6px;align-items:center}
+  .search.active{background:#fff;border:1.5px solid var(--accent);color:#111}
+  .chips{display:flex;gap:5px;padding:0 14px 8px;overflow:hidden}
+  .chip{white-space:nowrap;border:1px solid #e3e3e6;border-radius:999px;padding:4px 9px;font-size:10px;color:#333}
+  .chip.on{background:#111;color:#fff;border-color:#111}
+  .sec{padding:4px 14px 4px;font-weight:650;font-size:11.5px;display:flex;justify-content:space-between}
+  .sec span{color:#999;font-weight:500}
+  .g{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:0 0 6px}
+  .g div{aspect-ratio:1;position:relative}
+  .g div em{position:absolute;right:3px;bottom:3px;font:600 8px/1 var(--sans);color:#fff;background:rgba(0,0,0,.45);padding:2px 3px;border-radius:3px;font-style:normal}
+  .tabbar{margin-top:auto;border-top:1px solid #eee;display:flex;justify-content:space-around;padding:8px 0 16px;font-size:9.5px;color:#999}
+  .tabbar span.on{color:var(--accent);font-weight:650}
+  .res{display:flex;gap:9px;padding:7px 14px;border-bottom:1px solid #f1f1f1;align-items:center}
+  .res .th{width:44px;height:44px;border-radius:7px;flex:none}
+  .res b{display:block;font-size:11px}
+  .res small{color:#888;font-size:9.5px}
+  .why{font:500 8.5px/1 var(--mono);color:var(--accent);background:var(--accent-soft);padding:2px 4px;border-radius:3px;margin-left:4px}
+  .faces{display:flex;gap:10px;padding:2px 14px 10px}
+  .faces div{text-align:center;font-size:9.5px;color:#555}
+  .faces i{display:block;width:42px;height:42px;border-radius:50%;margin-bottom:3px}
+  .meter{margin:4px 14px 10px;background:#f6f6f8;border-radius:12px;padding:12px}
+  .meter .bar{height:8px;border-radius:5px;background:#e6e6ea;display:flex;overflow:hidden;margin:8px 0 6px}
+  .meter .bar i{display:block;height:100%}
+  .clean-row{display:flex;justify-content:space-between;align-items:center;margin:0 14px 7px;padding:10px 11px;border:1px solid #eee;border-radius:10px}
+  .clean-row b{font-size:11px;display:block}
+  .clean-row small{color:#888;font-size:9.5px}
+  .clean-row .btn{font-size:9.5px;font-weight:650;color:var(--accent)}
+  .cta{margin:6px 14px;background:var(--accent);color:#fff;border-radius:10px;padding:10px;text-align:center;font-weight:650;font-size:11px}
+  .doc{display:flex;gap:9px;padding:7px 14px;align-items:center}
+  .doc .ic{width:30px;height:38px;border-radius:4px;flex:none;display:flex;align-items:flex-end;justify-content:center;font:700 7.5px/1 var(--mono);color:#fff;padding-bottom:4px}
+  .doc b{font-size:11px;display:block}.doc small{color:#888;font-size:9.5px}
+  .detail-img{height:42%;background:linear-gradient(160deg,#f2b880,#c4706a 55%,#5b4a7a)}
+  .kv{padding:10px 14px;border-bottom:1px solid #f1f1f1}
+  .kv small{color:#999;font-size:9.5px;display:block;margin-bottom:3px}
+  .ocr{font-family:var(--mono);font-size:9.5px;background:#f6f6f8;border-radius:6px;padding:7px;color:#333;line-height:1.45}
+
+  /* tokens */
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{width:120px}
+  .sw i{display:block;height:54px;border-radius:8px;border:1px solid rgba(0,0,0,.06)}
+  .sw small{display:block;margin-top:6px;font-size:12px;color:var(--ink2)}
+  .sw code{font-size:11px}
+
+  .phase{display:grid;grid-template-columns:120px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .phase:last-child{border-bottom:0}
+  .phase .when{font:600 12px/1.4 var(--mono);color:var(--accent)}
+  .phase h4{margin:0 0 6px;font-size:16px}
+  footer{padding:40px 0 60px;color:var(--ink3);font-size:13px;border-top:1px solid var(--line)}
+
+  @media (max-width:900px){
+    h1{font-size:34px}
+    .grid2,.grid3,.phones,.facts{grid-template-columns:1fr}
+    .flow{flex-direction:column}.arrow{transform:rotate(90deg);justify-content:center;padding:4px}
+    .pipe,.layer,.phase{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <b>Smart Local Vault</b>
+    <nav>
+      <a href="#ringkasan">Ringkasan</a>
+      <a href="#file">File didukung</a>
+      <a href="#model">Model</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#flow">Flow user</a>
+      <a href="#design">Design</a>
+      <a href="#arsitektur">Arsitektur</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#risiko">Risiko</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Plan v0.1 · Bangka Warrior · 8 Des 2026</div>
+    <h1>Galeri dan vault file pintar yang AI-nya jalan 100% di HP</h1>
+    <p class="lede">Aplikasi yang mengatur foto, video, dokumen dan rekaman user dengan AI on-device: cari pakai kalimat, kelompokkan wajah, baca teks di dalam file, dan bersihkan storage. Ini pintu masuk untuk jualan utamanya, storage as a service: kalau HP penuh, user sync ke cloud kita.</p>
+    <div class="facts">
+      <div><small>Framework</small><strong>Flutter + native AI (Core ML / LiteRT)</strong></div>
+      <div><small>Inti AI (tanpa LLM)</small><strong>±250–450 MB, sekali download</strong></div>
+      <div><small>Fokus fase 1</small><strong>Smart app dulu, sync menyusul</strong></div>
+    </div>
+  </div>
+
+  <!-- RINGKASAN -->
+  <section id="ringkasan">
+    <div class="eyebrow">01 · Ringkasan</div>
+    <h2>Apa yang dibangun dan kenapa</h2>
+    <p class="sub">Diambil dari diskusi di grup: referensinya Pixel Phi (galeri AI yang full lokal). Bedanya, kita tidak berhenti di foto, dan model bisnisnya storage.</p>
+    <div class="grid3">
+      <div class="card"><h3 style="margin-top:0">Local-first</h3><p style="margin:0;color:var(--ink2)">Semua indexing, embedding dan pencarian terjadi di HP. Tidak ada foto atau isi file yang dikirim ke server untuk diproses AI. Ini nilai jual privasi.</p></div>
+      <div class="card"><h3 style="margin-top:0">Bukan cuma foto</h3><p style="margin:0;color:var(--ink2)">Foto, video, dokumen (PDF, Office), audio dan voice note masuk ke satu index. User cari "struk listrik Oktober" dan ketemu, entah itu foto struk atau PDF.</p></div>
+      <div class="card"><h3 style="margin-top:0">Jalan ke storage</h3><p style="margin:0;color:var(--ink2)">Fitur cleanup menunjukkan berapa GB yang bisa dihemat. Kalau masih kurang, tawaran "pindahkan yang lama ke cloud, tetap bisa dicari" jadi alami.</p></div>
+    </div>
+  </section>
+
+  <!-- FILE -->
+  <section id="file">
+    <div class="eyebrow">02 · File yang didukung</div>
+    <h2>Jenis file dan apa yang dilakukan AI ke tiap jenis</h2>
+    <p class="sub">Semua file berakhir di index yang sama: embedding visual, embedding teks, teks hasil ekstraksi (OCR / transkrip), tag dan metadata.</p>
+    <table>
+      <thead><tr><th style="width:15%">Kategori</th><th style="width:24%">Format</th><th>Yang diekstrak AI</th><th style="width:16%">Fase</th></tr></thead>
+      <tbody>
+        <tr><td><b>Foto</b></td>
+          <td><span class="tag">JPEG</span><span class="tag">PNG</span><span class="tag">HEIC/HEIF</span><span class="tag">WebP</span><span class="tag">GIF</span><span class="tag">Live Photo</span><span class="tag">DNG/RAW</span></td>
+          <td>Embedding visual (cari pakai kalimat), wajah dan cluster orang, teks di gambar (OCR), tag otomatis (pantai, makanan, struk, screenshot), deteksi blur dan duplikat, EXIF (lokasi, waktu, kamera).</td>
+          <td><span class="tag core">MVP</span></td></tr>
+        <tr><td><b>Screenshot</b></td>
+          <td>Foto yang terdeteksi sebagai screenshot</td>
+          <td>OCR penuh (chat, bukti transfer, tiket), dikelompokkan terpisah. Kandidat utama untuk cleanup.</td>
+          <td><span class="tag core">MVP</span></td></tr>
+        <tr><td><b>Video</b></td>
+          <td><span class="tag">MP4</span><span class="tag">MOV</span><span class="tag">HEVC</span><span class="tag">3GP</span><span class="tag">MKV*</span></td>
+          <td>Keyframe tiap ±2 detik atau saat ganti adegan, lalu embedding visual dan wajah per keyframe. Audio ditranskrip (Whisper) supaya video bisa dicari dari ucapannya. Bisa loncat ke detik yang cocok.</td>
+          <td><span class="tag core">MVP</span> visual<br><span class="tag">V1</span> transkrip</td></tr>
+        <tr><td><b>Dokumen</b></td>
+          <td><span class="tag">PDF</span><span class="tag">DOCX</span><span class="tag">XLSX</span><span class="tag">PPTX</span><span class="tag">TXT</span><span class="tag">MD</span><span class="tag">CSV</span></td>
+          <td>Ekstraksi teks, dipotong per bagian, lalu embedding teks (cari pakai makna, bukan cuma kata kunci). PDF hasil scan di-OCR. Halaman pertama diklasifikasi (invoice, KTP, kontrak, struk, ijazah) untuk folder pintar.</td>
+          <td><span class="tag">V1</span></td></tr>
+        <tr><td><b>Audio</b></td>
+          <td><span class="tag">M4A</span><span class="tag">MP3</span><span class="tag">AAC</span><span class="tag">WAV</span><span class="tag">OPUS/OGG</span> (voice note)</td>
+          <td>Transkrip (bahasa Indonesia dan Inggris), lalu embedding teks dari transkrip. Ringkasan singkat kalau LLM opsional terpasang.</td>
+          <td><span class="tag">V1</span></td></tr>
+        <tr><td><b>Lainnya</b></td>
+          <td><span class="tag">ZIP</span><span class="tag">APK</span><span class="tag">file lain</span></td>
+          <td>Tidak dianalisis isinya. Disimpan dan dicari lewat nama, ukuran, tanggal. Muncul di cleanup kalau besar dan lama tidak dibuka.</td>
+          <td><span class="tag">V1</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>Batasan platform yang menentukan desain:</b> foto dan video bisa dibaca dari galeri sistem di kedua OS (Photos di iOS, MediaStore di Android). Dokumen dan audio <b>tidak bisa di-scan otomatis di iOS</b>; harus masuk lewat import (Files picker), share sheet ("Simpan ke Vault") atau folder yang user pilih. Di Android bisa pilih folder lewat Storage Access Framework; izin akses semua file (<code>MANAGE_EXTERNAL_STORAGE</code>) dibatasi Google Play, jadi jangan diandalkan. Konsekuensinya: aplikasi punya dua sumber, <b>Galeri</b> (dibaca langsung) dan <b>Vault</b> (file yang di-import ke aplikasi). <br>*MKV hanya Android.</div>
+  </section>
+
+  <!-- MODEL -->
+  <section id="model">
+    <div class="eyebrow">03 · Model</div>
+    <h2>Model yang dipakai, untuk apa, dan seberapa berat</h2>
+    <p class="sub">Inti AI tidak butuh LLM. Ukuran di bawah adalah perkiraan setelah kuantisasi (int8/fp16) dan harus dicek ulang saat PoC, karena model kecil seperti ini sering keluar versi baru.</p>
+    <table>
+      <thead><tr><th style="width:20%">Tugas</th><th style="width:24%">Model</th><th>Dipakai untuk</th><th style="width:11%">Ukuran</th><th style="width:10%">Status</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pencarian visual</b><br><small style="color:var(--ink3)">teks ↔ gambar</small></td>
+          <td><b>SigLIP 2</b> (B/16, encoder teks multilingual)<br><span style="color:var(--ink3)">alternatif: <b>MobileCLIP</b> S1/S2</span></td>
+          <td>Ubah tiap foto dan keyframe video jadi vektor. Query user ("anak main di pantai") diubah ke vektor yang sama lalu dicocokkan. Juga untuk tag otomatis tanpa training (zero-shot) dan klasifikasi halaman dokumen.</td>
+          <td>±150–400 MB</td><td><span class="tag core">inti</span></td></tr>
+        <tr><td><b>Deteksi wajah</b></td>
+          <td><b>ML Kit Face Detection</b> (Android) / <b>Apple Vision</b> (iOS), atau <b>BlazeFace</b> di keduanya</td>
+          <td>Temukan posisi wajah di foto dan keyframe.</td>
+          <td>±1–3 MB</td><td><span class="tag core">inti</span></td></tr>
+        <tr><td><b>Pengenalan wajah</b></td>
+          <td><b>MobileFaceNet</b> (embedding ArcFace) + clustering <b>HDBSCAN</b></td>
+          <td>Kelompokkan wajah yang sama jadi "Orang". User memberi nama, menggabungkan atau memisahkan cluster.</td>
+          <td>±4–15 MB</td><td><span class="tag core">inti</span></td></tr>
+        <tr><td><b>OCR</b></td>
+          <td><b>ML Kit Text Recognition v2</b> / <b>Apple Vision</b></td>
+          <td>Baca teks di foto, screenshot dan PDF hasil scan. Hasilnya masuk ke pencarian kata kunci dan embedding teks.</td>
+          <td>bawaan / ±10 MB</td><td><span class="tag core">inti</span></td></tr>
+        <tr><td><b>Embedding teks</b></td>
+          <td><b>EmbeddingGemma 300M</b> (multilingual)<br><span style="color:var(--ink3)">alternatif lebih ringan: multilingual-e5-small</span></td>
+          <td>Cari dokumen, transkrip dan teks OCR berdasarkan makna, dalam bahasa Indonesia maupun Inggris.</td>
+          <td>±120–200 MB</td><td><span class="tag">V1</span></td></tr>
+        <tr><td><b>Speech-to-text</b></td>
+          <td><b>Whisper</b> base / small lewat <code>whisper.cpp</code></td>
+          <td>Transkrip audio, voice note dan suara di video. Whisper mendukung bahasa Indonesia; model yang hanya bahasa Inggris tidak cocok.</td>
+          <td>±60–250 MB</td><td><span class="tag">V1</span></td></tr>
+        <tr><td><b>Kualitas foto</b></td>
+          <td>Tanpa model: <b>perceptual hash</b>, <b>Laplacian variance</b>, kemiripan embedding</td>
+          <td>Foto duplikat dan mirip (burst), foto blur, screenshot lama. Mesin fitur cleanup.</td>
+          <td>0 MB</td><td><span class="tag core">inti</span></td></tr>
+        <tr><td><b>Asisten (opsional)</b></td>
+          <td><b>Gemma 3n E2B</b> lewat LiteRT-LM / MediaPipe<br><span style="color:var(--ink3)">alternatif: SmolVLM, Qwen2.5-VL 3B</span></td>
+          <td>Caption foto, ringkasan dokumen dan voice note, tanya jawab atas isi vault ("kapan terakhir servis motor?") dengan mengambil hasil index dulu (RAG).</td>
+          <td>±1,5–3 GB</td><td><span class="tag opt">download opsional</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note blue"><b>Keputusan yang harus diambil di PoC: SigLIP 2 atau MobileCLIP.</b> Encoder teks MobileCLIP hanya bahasa Inggris, jadi query "kucing oren tidur" akan buruk hasilnya. SigLIP 2 paham banyak bahasa termasuk Indonesia, tapi lebih berat dan lebih lambat saat indexing. Usul: uji keduanya di 1.000 foto nyata dengan 30 query bahasa Indonesia, ukur akurasi dan waktu index per foto di HP menengah. Opsi ketiga: MobileCLIP + terjemahan query ke Inggris.</div>
+
+    <h3>Runtime per platform</h3>
+    <div class="grid2">
+      <div class="card"><b>iOS</b><ul class="clean" style="color:var(--ink2);margin-top:6px"><li>Core ML (Neural Engine) untuk SigLIP/MobileCLIP dan MobileFaceNet</li><li>Apple Vision untuk deteksi wajah dan OCR</li><li><code>whisper.cpp</code> (Metal), LiteRT-LM untuk Gemma</li></ul></div>
+      <div class="card"><b>Android</b><ul class="clean" style="color:var(--ink2);margin-top:6px"><li>LiteRT (dulu TFLite) dengan GPU / NNAPI delegate</li><li>ML Kit untuk deteksi wajah dan OCR</li><li><code>whisper.cpp</code>, LiteRT-LM untuk Gemma</li></ul></div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <div class="eyebrow">04 · Pipeline indexing</div>
+    <h2>Apa yang terjadi pada tiap file</h2>
+    <p class="sub">Biru = model AI, hijau = yang disimpan ke index. Setiap file adalah satu job di antrean, jadi indexing bisa berhenti dan lanjut kapan saja.</p>
+    <div class="card pipe">
+      <div class="src">Foto</div>
+      <div class="lane"><span class="box">decode + resize</span><span class="to">→</span><span class="box m">SigLIP</span><span class="box m">deteksi wajah → MobileFaceNet</span><span class="box m">OCR</span><span class="box">pHash + blur</span><span class="to">→</span><span class="box out">vektor · wajah · teks · tag</span></div>
+      <div class="src">Video</div>
+      <div class="lane"><span class="box">ambil keyframe</span><span class="to">→</span><span class="box m">SigLIP per frame</span><span class="box m">wajah</span><span class="to">+</span><span class="box">ekstrak audio</span><span class="to">→</span><span class="box m">Whisper</span><span class="to">→</span><span class="box out">vektor per detik · transkrip</span></div>
+      <div class="src">Dokumen</div>
+      <div class="lane"><span class="box">ekstrak teks</span><span class="to">→</span><span class="box">ada teks?</span><span class="to">tidak →</span><span class="box m">OCR</span><span class="to">→</span><span class="box">potong per bagian</span><span class="to">→</span><span class="box m">EmbeddingGemma</span><span class="box m">SigLIP hal. 1 (jenis)</span><span class="to">→</span><span class="box out">chunk + vektor · jenis</span></div>
+      <div class="src">Audio</div>
+      <div class="lane"><span class="box">decode</span><span class="to">→</span><span class="box m">Whisper</span><span class="to">→</span><span class="box m">EmbeddingGemma</span><span class="to">→</span><span class="box out">transkrip + vektor</span></div>
+      <div class="src">Lainnya</div>
+      <div class="lane"><span class="box">metadata saja</span><span class="to">→</span><span class="box out">nama · ukuran · tanggal</span></div>
+    </div>
+
+    <h3>Aturan antrean</h3>
+    <div class="grid3">
+      <div class="card"><b>Prioritas</b><p style="margin:6px 0 0;color:var(--ink2);font-size:14px">File terbaru dulu, supaya user langsung bisa mencoba pencarian di foto minggu ini sementara sisanya menyusul.</p></div>
+      <div class="card"><b>Kapan jalan</b><p style="margin:6px 0 0;color:var(--ink2);font-size:14px">Cepat saat app terbuka. Indexing berat (video, transkrip) saat HP di-charge dan layar mati: <code>BGProcessingTask</code> di iOS, <code>WorkManager</code> di Android.</p></div>
+      <div class="card"><b>Tahan banting</b><p style="margin:6px 0 0;color:var(--ink2);font-size:14px">Tiap job punya status (antre, jalan, selesai, gagal) dan versi model. Ganti model = re-index bertahap, bukan sekaligus.</p></div>
+    </div>
+  </section>
+
+  <!-- FLOW -->
+  <section id="flow">
+    <div class="eyebrow">05 · Flow user</div>
+    <h2>Dari install sampai upgrade storage</h2>
+    <p class="sub">Alur utama. Yang penting: user merasakan "wow" (pencarian berhasil) sebelum indexing selesai semuanya.</p>
+
+    <h3>A. Onboarding dan indexing pertama</h3>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><b>Sambutan</b><p>Satu layar: "Semua AI jalan di HP-mu. Tidak ada yang dikirim keluar."</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><b>Izin galeri</b><p>Minta akses foto dan video. Kalau iOS "akses terbatas", tetap jalan dengan foto yang dipilih.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><b>Download model</b><p>Paket inti ±250–450 MB, sarankan lewat Wi-Fi. Bisa dilewati, galeri tetap bisa dipakai.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><b>Index 30 hari terakhir</b><p>Progres terlihat. Selesai dalam hitungan menit untuk ratusan foto.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">5</div><b>Coba cari</b><p>Contoh query yang disarankan dari isi galerinya sendiri. Sisa galeri di-index di background.</p></div>
+    </div>
+
+    <h3>B. Pemakaian harian</h3>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><b>Buka app</b><p>Galeri timeline. Foto baru otomatis masuk antrean index.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><b>Cari</b><p>Ketik kalimat atau pakai chip (Orang, Tempat, Dokumen, Screenshot). Hasil gabungan semua jenis file.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><b>Lihat hasil</b><p>Tiap hasil menunjukkan kenapa cocok: "teks: PLN", "wajah: Ibu", "ucapan di 0:42".</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><b>Tindakan</b><p>Buka, bagikan, salin teks OCR, pindah ke album, atau hapus.</p></div>
+    </div>
+
+    <h3>C. Simpan file non-galeri ke Vault</h3>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><b>Dari app lain</b><p>Share sheet "Simpan ke Vault" dari WhatsApp, email, browser.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><b>Atau import</b><p>Tombol Import (Files picker) atau pilih folder untuk dipantau (Android).</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><b>Diproses</b><p>Teks diekstrak, ditranskrip, diklasifikasi. Dokumen penting (KTP, kontrak) disarankan masuk folder terkunci.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><b>Bisa dicari</b><p>Muncul di pencarian yang sama dengan foto.</p></div>
+    </div>
+
+    <h3>D. Cleanup ke upgrade storage (jalan ke bisnis)</h3>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><b>Storage hampir penuh</b><p>Notifikasi lokal saat sisa &lt; 10% atau dari layar Cleanup.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><b>Saran hapus</b><p>Duplikat, blur, screenshot lama, video besar. User meninjau sebelum menghapus.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><b>Masih kurang?</b><p>"Pindahkan foto lebih dari 1 tahun ke cloud. Tetap bisa dicari dari HP."</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><b>Langganan</b><p>Fase 2. File diunggah terenkripsi, thumbnail dan index tetap di HP.</p></div>
+    </div>
+  </section>
+
+  <!-- DESIGN -->
+  <section id="design">
+    <div class="eyebrow">06 · Design</div>
+    <h2>Layar utama</h2>
+    <p class="sub">Arah visual: tenang dan rapi seperti galeri bawaan, foto yang jadi bintang. Warna aksen dipakai hemat, hanya untuk aksi dan penjelasan "kenapa cocok".</p>
+
+    <div class="phones">
+      <!-- 1 Gallery -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+          <div class="ah"><div class="t">Galeri</div><div class="s">12.480 item · 9.130 sudah di-index</div></div>
+          <div class="search">⌕ Cari foto, dokumen, ucapan…</div>
+          <div class="chips"><span class="chip on">Semua</span><span class="chip">Orang</span><span class="chip">Dokumen</span><span class="chip">Screenshot</span><span class="chip">Video</span></div>
+          <div class="sec">Hari ini <span>Pilih</span></div>
+          <div class="g">
+            <div style="background:linear-gradient(135deg,#e9c46a,#f4a261)"></div>
+            <div style="background:linear-gradient(135deg,#2a9d8f,#264653)"><em>0:24</em></div>
+            <div style="background:linear-gradient(135deg,#a8dadc,#457b9d)"></div>
+            <div style="background:linear-gradient(135deg,#ddd,#bbb)"></div>
+            <div style="background:linear-gradient(135deg,#f1faee,#e76f51)"></div>
+            <div style="background:linear-gradient(135deg,#8d99ae,#2b2d42)"></div>
+            <div style="background:linear-gradient(135deg,#ffb4a2,#b5838d)"></div>
+            <div style="background:linear-gradient(135deg,#cdb4db,#a2d2ff)"></div>
+          </div>
+          <div class="sec">Kemarin <span></span></div>
+          <div class="g">
+            <div style="background:linear-gradient(135deg,#606c38,#283618)"></div>
+            <div style="background:linear-gradient(135deg,#fefae0,#dda15e)"></div>
+            <div style="background:linear-gradient(135deg,#bc6c25,#7f4f24)"><em>1:12</em></div>
+            <div style="background:linear-gradient(135deg,#caf0f8,#0077b6)"></div>
+            <div style="background:linear-gradient(135deg,#f8edeb,#fcd5ce)"></div>
+            <div style="background:linear-gradient(135deg,#118ab2,#073b4c)"></div>
+            <div style="background:linear-gradient(135deg,#ffd166,#ef476f)"></div>
+            <div style="background:linear-gradient(135deg,#e5e5e5,#a3a3a3)"></div>
+          </div>
+          <div class="tabbar"><span class="on">Galeri</span><span>Cari</span><span>Orang</span><span>Vault</span><span>Cleanup</span></div>
+        </div></div>
+        <figcaption><b>1 · Galeri</b>Timeline biasa supaya tidak asing. Status index kecil di atas, tidak mengganggu.</figcaption>
+      </figure>
+
+      <!-- 2 Search -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+          <div class="ah"><div class="t">Cari</div></div>
+          <div class="search active">⌕ struk listrik oktober</div>
+          <div class="chips"><span class="chip on">Semua 7</span><span class="chip">Foto 4</span><span class="chip">PDF 2</span><span class="chip">Audio 1</span></div>
+          <div class="res"><div class="th" style="background:linear-gradient(135deg,#eee,#cfcfcf)"></div><div><b>IMG_4021.HEIC</b><small>12 Okt 2026 · foto</small><br><span class="why">teks: "PLN" "Okt"</span></div></div>
+          <div class="res"><div class="th" style="background:#d94f4f;display:flex;align-items:flex-end;justify-content:center;color:#fff;font:700 8px var(--mono);padding-bottom:4px">PDF</div><div><b>Tagihan_PLN_10-2026.pdf</b><small>Vault · 2 hal.</small><br><span class="why">makna: tagihan listrik</span></div></div>
+          <div class="res"><div class="th" style="background:linear-gradient(135deg,#f5f5f5,#dedede)"></div><div><b>Screenshot bukti bayar</b><small>13 Okt 2026 · screenshot</small><br><span class="why">teks: "token listrik"</span></div></div>
+          <div class="res"><div class="th" style="background:#6b5bd2;display:flex;align-items:flex-end;justify-content:center;color:#fff;font:700 8px var(--mono);padding-bottom:4px">M4A</div><div><b>Voice note Ibu</b><small>11 Okt 2026 · 0:38</small><br><span class="why">ucapan 0:12 "bayar listrik"</span></div></div>
+          <div class="res"><div class="th" style="background:linear-gradient(135deg,#e8e8e8,#c4c4c4)"></div><div><b>IMG_3988.JPG</b><small>2 Okt 2026 · foto</small><br><span class="why">visual: struk</span></div></div>
+          <div class="tabbar"><span>Galeri</span><span class="on">Cari</span><span>Orang</span><span>Vault</span><span>Cleanup</span></div>
+        </div></div>
+        <figcaption><b>2 · Cari</b>Satu kotak untuk semua jenis file. Label biru menjelaskan kenapa hasil itu cocok, jadi user percaya pada hasilnya.</figcaption>
+      </figure>
+
+      <!-- 3 Cleanup -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+          <div class="ah"><div class="t">Cleanup</div><div class="s">Dianalisis di HP, tidak ada yang dikirim</div></div>
+          <div class="meter"><b style="font-size:12px">118 GB dari 128 GB terpakai</b>
+            <div class="bar"><i style="width:52%;background:#2f5bea"></i><i style="width:22%;background:#8aa4f5"></i><i style="width:18%;background:#c8d4fb"></i></div>
+            <small style="color:#888;font-size:9.5px">Foto & video · Vault · Lainnya</small></div>
+          <div class="clean-row"><div><b>Foto mirip & duplikat</b><small>412 foto · 3,1 GB</small></div><span class="btn">Tinjau</span></div>
+          <div class="clean-row"><div><b>Screenshot lama</b><small>1.208 item · 1,4 GB</small></div><span class="btn">Tinjau</span></div>
+          <div class="clean-row"><div><b>Foto blur</b><small>96 foto · 0,4 GB</small></div><span class="btn">Tinjau</span></div>
+          <div class="clean-row"><div><b>Video besar</b><small>23 video · 8,7 GB</small></div><span class="btn">Tinjau</span></div>
+          <div style="padding:6px 14px 0;color:#666;font-size:10px">Bisa hemat <b style="color:#111">13,6 GB</b>. Masih kurang?</div>
+          <div class="cta">Pindahkan foto lama ke cloud</div>
+          <div class="tabbar"><span>Galeri</span><span>Cari</span><span>Orang</span><span>Vault</span><span class="on">Cleanup</span></div>
+        </div></div>
+        <figcaption><b>3 · Cleanup</b>Fitur yang membuka jalan ke langganan storage. Tombol cloud baru muncul setelah saran hapus.</figcaption>
+      </figure>
+
+      <!-- 4 People -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+          <div class="ah"><div class="t">Orang</div><div class="s">38 orang dikenali · 6 perlu dicek</div></div>
+          <div class="faces">
+            <div><i style="background:linear-gradient(135deg,#f6bd60,#d4a373)"></i>Ibu</div>
+            <div><i style="background:linear-gradient(135deg,#84a59d,#52796f)"></i>Raka</div>
+            <div><i style="background:linear-gradient(135deg,#f28482,#b56576)"></i>Sinta</div>
+            <div><i style="background:linear-gradient(135deg,#cdb4db,#9d8189)"></i>+ Nama</div>
+          </div>
+          <div class="sec">Apakah ini orang yang sama? <span></span></div>
+          <div style="display:flex;gap:8px;padding:4px 14px 10px;align-items:center">
+            <i style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#84a59d,#52796f);display:block"></i>
+            <span style="color:#999">?</span>
+            <i style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#9bb8ad,#4e6e66);display:block"></i>
+            <div style="margin-left:auto;display:flex;gap:6px"><span class="chip">Bukan</span><span class="chip on">Ya</span></div>
+          </div>
+          <div class="sec">Raka · 214 foto <span>Lihat semua</span></div>
+          <div class="g">
+            <div style="background:linear-gradient(135deg,#84a59d,#2f3e46)"></div>
+            <div style="background:linear-gradient(135deg,#cad2c5,#52796f)"></div>
+            <div style="background:linear-gradient(135deg,#354f52,#84a98c)"><em>0:09</em></div>
+            <div style="background:linear-gradient(135deg,#a3b18a,#588157)"></div>
+            <div style="background:linear-gradient(135deg,#dad7cd,#a3b18a)"></div>
+            <div style="background:linear-gradient(135deg,#3a5a40,#344e41)"></div>
+            <div style="background:linear-gradient(135deg,#b7e4c7,#40916c)"></div>
+            <div style="background:linear-gradient(135deg,#74c69d,#1b4332)"></div>
+          </div>
+          <div class="tabbar"><span>Galeri</span><span>Cari</span><span class="on">Orang</span><span>Vault</span><span>Cleanup</span></div>
+        </div></div>
+        <figcaption><b>4 · Orang</b>Cluster wajah tidak pernah sempurna, jadi koreksi dibuat ringan: satu pertanyaan ya/tidak.</figcaption>
+      </figure>
+
+      <!-- 5 Vault -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+          <div class="ah"><div class="t">Vault</div><div class="s">File yang kamu simpan ke app</div></div>
+          <div class="chips"><span class="chip on">Semua</span><span class="chip">Tagihan</span><span class="chip">Identitas 🔒</span><span class="chip">Kontrak</span><span class="chip">Audio</span></div>
+          <div class="doc"><div class="ic" style="background:#d94f4f">PDF</div><div><b>Tagihan_PLN_10-2026.pdf</b><small>Tagihan · 210 KB · 14 Okt</small></div></div>
+          <div class="doc"><div class="ic" style="background:#2b6cd8">DOCX</div><div><b>Proposal TMII v3.docx</b><small>Kontrak · 1,2 MB · 3 Des</small></div></div>
+          <div class="doc"><div class="ic" style="background:#1f8a5b">XLSX</div><div><b>Budget Q1.xlsx</b><small>Keuangan · 88 KB · 1 Des</small></div></div>
+          <div class="doc"><div class="ic" style="background:#6b5bd2">M4A</div><div><b>Rapat Senin.m4a</b><small>Audio · 24:10 · ditranskrip</small></div></div>
+          <div class="doc"><div class="ic" style="background:#333">🔒</div><div><b>Identitas (3 file)</b><small>Dikunci Face ID / sidik jari</small></div></div>
+          <div class="doc"><div class="ic" style="background:#999">ZIP</div><div><b>assets_final.zip</b><small>Lainnya · 340 MB</small></div></div>
+          <div class="cta" style="background:#111">+ Import file</div>
+          <div class="tabbar"><span>Galeri</span><span>Cari</span><span>Orang</span><span class="on">Vault</span><span>Cleanup</span></div>
+        </div></div>
+        <figcaption><b>5 · Vault</b>Rumah untuk dokumen dan audio. Folder pintar dari klasifikasi otomatis; dokumen identitas dikunci biometrik.</figcaption>
+      </figure>
+
+      <!-- 6 Detail -->
+      <figure class="phone-wrap">
+        <div class="phone"><div class="screen">
+          <div class="detail-img"></div>
+          <div class="kv"><small>Dikenali</small><span class="tag">pantai</span><span class="tag">senja</span><span class="tag">2 orang</span></div>
+          <div class="kv"><small>Orang</small><b style="font-size:11px">Raka, Sinta</b></div>
+          <div class="kv"><small>Teks di foto</small><div class="ocr">PANTAI TIKUS EMAS<br>SUNGAILIAT</div></div>
+          <div class="kv"><small>Info</small><span style="font-size:10.5px;color:#444">2 Nov 2026 17:42 · Sungailiat, Bangka · 4,2 MB · HEIC</span></div>
+          <div class="tabbar" style="padding-top:10px"><span>Bagikan</span><span>Salin teks</span><span>Album</span><span>Hapus</span></div>
+        </div></div>
+        <figcaption><b>6 · Detail</b>Semua yang AI tahu tentang file ini terlihat dan bisa dikoreksi. Teks OCR bisa disalin.</figcaption>
+      </figure>
+    </div>
+
+    <h3 style="margin-top:44px">Design token awal</h3>
+    <div class="swatches">
+      <div class="sw"><i style="background:#ffffff"></i><small>Surface<br><code>#FFFFFF</code></small></div>
+      <div class="sw"><i style="background:#f2f2f4"></i><small>Field<br><code>#F2F2F4</code></small></div>
+      <div class="sw"><i style="background:#111111"></i><small>Ink<br><code>#111111</code></small></div>
+      <div class="sw"><i style="background:#888888"></i><small>Secondary<br><code>#888888</code></small></div>
+      <div class="sw"><i style="background:#2f5bea"></i><small>Accent (aksi, "kenapa cocok")<br><code>#2F5BEA</code></small></div>
+      <div class="sw"><i style="background:#e8eeff"></i><small>Accent soft<br><code>#E8EEFF</code></small></div>
+    </div>
+    <ul class="clean" style="margin-top:18px;color:var(--ink2)">
+      <li>Font sistem (SF Pro / Roboto) supaya terasa native di masing-masing OS. Mode gelap wajib, karena galeri sering dibuka malam.</li>
+      <li>Grid 4 kolom, jarak 2px, bisa di-pinch ke 3 atau 6 kolom. Thumbnail di-cache sebagai WebP kecil di database lokal.</li>
+      <li>Tidak ada animasi berlebihan. Satu momen yang dirancang: hasil pencarian muncul bertahap saat model selesai menghitung.</li>
+    </ul>
+  </section>
+
+  <!-- ARSITEKTUR -->
+  <section id="arsitektur">
+    <div class="eyebrow">07 · Arsitektur</div>
+    <h2>Lapisan aplikasi</h2>
+    <p class="sub">Flutter untuk UI dan logika aplikasi. Semua yang berat (decode, inference) di native, dipanggil lewat platform channel / FFI, di thread terpisah.</p>
+    <div class="arch">
+      <div class="layer"><div><h4>UI</h4><small>Flutter</small></div><div class="items"><span class="tag">Galeri grid</span><span class="tag">Cari</span><span class="tag">Orang</span><span class="tag">Vault</span><span class="tag">Cleanup</span><span class="tag">Riverpod (state)</span></div></div>
+      <div class="layer"><div><h4>Sumber file</h4><small>Ingest</small></div><div class="items"><span class="tag">photo_manager (Photos / MediaStore)</span><span class="tag">Share extension / intent</span><span class="tag">Files picker / SAF</span><span class="tag">Pantau perubahan galeri</span></div></div>
+      <div class="layer"><div><h4>Antrean job</h4><small>Background</small></div><div class="items"><span class="tag">Job per file + status</span><span class="tag">BGProcessingTask (iOS)</span><span class="tag">WorkManager (Android)</span><span class="tag">Batas baterai dan suhu</span></div></div>
+      <div class="layer"><div><h4>AI engine</h4><small>Native, per platform</small></div><div class="items"><span class="tag core">Core ML / LiteRT</span><span class="tag core">Vision / ML Kit</span><span class="tag core">whisper.cpp</span><span class="tag opt">LiteRT-LM (Gemma)</span><span class="tag">Model manager (download, versi, checksum)</span></div></div>
+      <div class="layer"><div><h4>Index lokal</h4><small>SQLite</small></div><div class="items"><span class="tag core">SQLite + FTS5 (kata kunci)</span><span class="tag core">sqlite-vec (vektor)</span><span class="tag">SQLCipher (enkripsi)</span><span class="tag">Thumbnail cache</span></div></div>
+      <div class="layer"><div><h4>Sync</h4><small>Fase 2</small></div><div class="items"><span class="tag opt">Upload terenkripsi end-to-end</span><span class="tag opt">Offload file lama</span><span class="tag opt">Index tetap di HP</span><span class="tag opt">Restore ke HP baru</span></div></div>
+    </div>
+
+    <h3>Skema index (inti)</h3>
+    <table>
+      <thead><tr><th style="width:20%">Tabel</th><th>Isi</th></tr></thead>
+      <tbody>
+        <tr><td><code>assets</code></td><td>id, sumber (galeri / vault), tipe, path atau id sistem, ukuran, waktu, lokasi, hash, status index, versi model</td></tr>
+        <tr><td><code>visual_vectors</code></td><td>asset_id, detik (untuk video, null untuk foto), vektor SigLIP</td></tr>
+        <tr><td><code>text_chunks</code></td><td>asset_id, sumber teks (ocr / dokumen / transkrip), posisi (halaman atau detik), teks, vektor teks. Dicari lewat FTS5 dan sqlite-vec</td></tr>
+        <tr><td><code>faces</code> · <code>persons</code></td><td>kotak wajah, vektor wajah, person_id; nama orang, wajah sampul, koreksi user</td></tr>
+        <tr><td><code>tags</code> · <code>quality</code></td><td>tag otomatis + skor; pHash, skor blur, grup duplikat, flag screenshot</td></tr>
+        <tr><td><code>jobs</code></td><td>antrean, prioritas, percobaan, error terakhir</td></tr>
+      </tbody>
+    </table>
+    <div class="note blue"><b>Cara pencarian bekerja:</b> query dijalankan ke tiga jalur sekaligus (vektor visual, vektor teks, kata kunci FTS5), lalu hasilnya digabung dengan reciprocal rank fusion dan difilter oleh chip (tipe, orang, tanggal). Jalur yang menang jadi label "kenapa cocok".</div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <div class="eyebrow">08 · Roadmap</div>
+    <h2>Tahapan</h2>
+    <p class="sub">Durasi adalah perkiraan kasar untuk 1–2 developer dan perlu dikoreksi setelah PoC.</p>
+    <div class="card">
+      <div class="phase"><div class="when">PoC<br>±2 minggu</div><div><h4>Buktikan pencarian di HP nyata</h4><ul class="clean" style="color:var(--ink2)"><li>Flutter + photo_manager, index 1.000 foto</li><li>Bandingkan SigLIP 2 vs MobileCLIP untuk query bahasa Indonesia</li><li>Ukur: detik per foto, baterai, suhu, ukuran index di 1 iPhone dan 1 Android menengah</li><li>Hasil: keputusan model dan target performa</li></ul></div></div>
+      <div class="phase"><div class="when">MVP<br>±6–8 minggu</div><div><h4>Galeri pintar (foto + video)</h4><ul class="clean" style="color:var(--ink2)"><li>Galeri, Cari, Orang, Detail, Cleanup</li><li>OCR, wajah + clustering, duplikat dan blur</li><li>Keyframe video, antrean background, model manager</li><li>Beta tertutup</li></ul></div></div>
+      <div class="phase"><div class="when">V1<br>±4–6 minggu</div><div><h4>Vault: dokumen dan audio</h4><ul class="clean" style="color:var(--ink2)"><li>Share extension dan import</li><li>Ekstraksi PDF/Office, EmbeddingGemma, klasifikasi dokumen</li><li>Whisper untuk audio dan suara video</li><li>Folder terkunci biometrik</li></ul></div></div>
+      <div class="phase"><div class="when">Fase 2</div><div><h4>Storage as a service</h4><ul class="clean" style="color:var(--ink2)"><li>Upload terenkripsi, offload file lama, restore</li><li>Paket langganan dan pembayaran</li></ul></div></div>
+      <div class="phase"><div class="when">Fase 3</div><div><h4>Asisten opsional</h4><ul class="clean" style="color:var(--ink2)"><li>Gemma 3n (atau penerusnya) sebagai download opsional</li><li>Caption, ringkasan, tanya jawab atas isi vault</li></ul></div></div>
+    </div>
+  </section>
+
+  <!-- RISIKO -->
+  <section id="risiko">
+    <div class="eyebrow">09 · Risiko dan pertanyaan terbuka</div>
+    <h2>Yang perlu dijawab lebih dulu</h2>
+    <div class="grid2">
+      <div class="card"><b>Risiko teknis</b><ul class="clean" style="color:var(--ink2);margin-top:6px">
+        <li><b>Indexing di iOS dibatasi.</b> Background task tidak dijamin jalan lama. Strategi: index saat charging dan saat app terbuka; tunjukkan progres dengan jujur.</li>
+        <li><b>HP low-end.</b> Butuh mode ringan (model lebih kecil, tanpa transkrip) untuk RAM ≤ 4 GB.</li>
+        <li><b>Ukuran download.</b> Paket inti ratusan MB. Pisahkan: inti dulu, Whisper dan EmbeddingGemma saat fitur Vault dipakai.</li>
+        <li><b>Akurasi wajah</b> pada anak-anak dan foto gelap. Desain koreksi yang ringan dari awal.</li>
+      </ul></div>
+      <div class="card"><b>Pertanyaan untuk tim / bisnis</b><ul class="clean" style="color:var(--ink2);margin-top:6px">
+        <li>Target device minimum? (menentukan pilihan model)</li>
+        <li>Query bahasa Indonesia wajib sejak MVP? (menentukan SigLIP 2 vs MobileCLIP)</li>
+        <li>Apakah file Vault disalin ke dalam app (lebih aman, makan storage) atau hanya direferensikan?</li>
+        <li>Lisensi model untuk komersial: cek ulang lisensi SigLIP 2, MobileCLIP, Gemma, Whisper sebelum rilis.</li>
+        <li>Data wajah adalah data biometrik: perlu persetujuan eksplisit dan kebijakan sesuai UU PDP.</li>
+      </ul></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Plan v0.1 · disusun dari diskusi Bangka Warrior › General, 7 Des 2026. Ukuran model dan durasi adalah perkiraan; validasi di PoC.</div>
+</footer>
+
+</body>
+</html>
